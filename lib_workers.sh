@@ -31,6 +31,8 @@ ensure_es8() {
 source "$(dirname "${BASH_SOURCE[0]}")/lib_dumps.sh"
 # Real SQL Server post-restore fix-up (see lib_sqlserver.sh); the mock only reports it.
 source "$(dirname "${BASH_SOURCE[0]}")/lib_sqlserver.sh"
+# Real file store archive lookup (see lib_files.sh); the mock reports what a real run would unpack.
+source "$(dirname "${BASH_SOURCE[0]}")/lib_files.sh"
 
 _mock_import() {   # <engine> <name> [dump]
   local engine="$1" name="$2" dump="${3:-}"
@@ -77,6 +79,15 @@ upgrade_app() {
   local logdir="${folder_id}-bundle/app/tools/db-upgrade-client/logs"
   mkdir -p "$logdir"
   local log="$logdir/upgrade.log"
+
+  if [[ -n "${FILE_STORE_ARCHIVES[$folder_id]:-}" ]]; then
+    local fs; fs="$(file_store_archive_for "$folder_id")"
+    if [[ -n "$fs" ]]; then
+      echo "  [mock upgrade] $folder_id: a real run unpacks $fs into the bundle and turns the file store check on (simulated)"
+    else
+      echo "  [mock upgrade] $folder_id: no ${FILE_STORE_ARCHIVES[$folder_id]} on disk, so it runs database-only with the file store check off"
+    fi
+  fi
 
   local result="success"
   if [[ "$folder_id" == "customer-fail-once" ]]; then

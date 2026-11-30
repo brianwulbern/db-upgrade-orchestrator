@@ -75,6 +75,14 @@ error. `lib_sqlserver.sh` fixes the data right after the restore: it finds the n
 schema and gives each NULL or empty key a unique value, before the upgrade ever sees it. On a failure
 it warns and lets the import continue. `SQLSERVER_BACKFILL_NULL_KEYS=0` turns it off.
 
+### File store archives
+
+Most customers send only a database dump, so those upgrades run without stored files and with the
+upgrade's file store check off. Some also send their file store (uploaded documents) as a zip. Leaving
+it out would hide the upgrade steps that read stored files, so `lib_files.sh` maps those customers to
+their archive: the zip is unpacked into the bundle before the upgrade, and the check is on for that run
+only. Every other database keeps it off. `UPGRADE_FILES=0` runs them all database-only.
+
 ### Disk watch
 
 Disk runs out as quietly as memory does: a full disk mid-import crashes the database engine instead of
@@ -152,6 +160,7 @@ BATCH_RUN_TS=$(date +%Y%m%d-%H%M%S) ./batch_upgrade.sh --dry-run sample.manifest
 | `lib_workers.sh` | Mock engine workers for the demo (the real ones are internal). |
 | `lib_dumps.sh` | Per-dump 7z password lookup and streaming decompression for compressed dumps. |
 | `lib_sqlserver.sh` | SQL Server post-restore fix-up: unique values for NULL keys before a unique index. |
+| `lib_files.sh` | File store archives that come with some dumps, unpacked into the bundle before the upgrade. |
 | `lib_platform.sh` | The Linux and macOS differences: memory, file times, date math, a bash 4 check. |
 | `lib_version.sh` | Toolkit version plus commit, stamped into every run. |
 | `lib_diagnostics.sh` | Result classification and error-blurb extraction from an upgrade log. |
