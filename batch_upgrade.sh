@@ -791,7 +791,8 @@ DISK_LAST=0
 DISK_MIN=""
 disk_watch() {
   local free now
-  free="$(df -Pk "$SCRIPT_DIR" | awk 'NR == 2 { print int($4 / 1048576) }')"
+  free="$(plat_free_disk "$SCRIPT_DIR" "${BATCH_HOST_DISK:-}")"
+  free="${free%% *}"
   [[ -z "$DISK_MIN" || "$free" -lt "$DISK_MIN" ]] && DISK_MIN="$free"
   now="$(date +%s)"
   if (( now - DISK_LAST >= DISK_LOG_SECS )); then

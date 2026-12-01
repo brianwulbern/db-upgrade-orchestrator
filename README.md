@@ -90,7 +90,11 @@ failing the job cleanly. The scheduler checks free disk on every pass of its loo
 log and `batch-runs/<ts>/disk.log` every 5 minutes (`BATCH_DISK_LOG_SECS`), and when free disk drops
 below `BATCH_MIN_FREE_GB` (default 25) it stops admitting jobs the same way Ctrl-C does. Running jobs
 finish, queued ones are recorded did-not-start with the reason, and the summary is written as usual.
-The log also records how low disk went, so the next batch can be sized from a real number.
+The log also records how low disk went, so the next batch can be sized from a real number. When the
+toolkit runs from inside a Linux disk image (a loop-mounted file, for example a compressed Btrfs image
+on an ext4 laptop), the free space it sees is the image's, not the real disk's, so `lib_platform.sh`
+also finds the disk that holds the image file and the watch uses the smaller number.
+`BATCH_HOST_DISK=<dir>` adds another folder to check.
 
 ### Dump-name resolution
 
@@ -161,7 +165,7 @@ BATCH_RUN_TS=$(date +%Y%m%d-%H%M%S) ./batch_upgrade.sh --dry-run sample.manifest
 | `lib_dumps.sh` | Per-dump 7z password lookup and streaming decompression for compressed dumps. |
 | `lib_sqlserver.sh` | SQL Server post-restore fix-up: unique values for NULL keys before a unique index. |
 | `lib_files.sh` | File store archives that come with some dumps, unpacked into the bundle before the upgrade. |
-| `lib_platform.sh` | The Linux and macOS differences: memory, file times, date math, a bash 4 check. |
+| `lib_platform.sh` | The Linux and macOS differences: memory, free disk (including under a disk image), file times, date math, a bash 4 check. |
 | `lib_version.sh` | Toolkit version plus commit, stamped into every run. |
 | `lib_diagnostics.sh` | Result classification and error-blurb extraction from an upgrade log. |
 | `make_manifest.sh` | Builds a run manifest from the catalog: version sets, `--only`, `--skip`, dump resolution. |

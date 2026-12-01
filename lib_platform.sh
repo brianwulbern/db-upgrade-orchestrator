@@ -64,3 +64,29 @@ plat_timeout() {
     "$@"
   fi
 }
+
+# A run inside a Linux disk image (loop device) also watches the real disk that holds the image file.
+plat_disk_dirs() {
+  local src back
+  echo "$1"
+  if ! plat_is_mac && command -v findmnt >/dev/null 2>&1; then
+    src="$(findmnt -no SOURCE -T "$1" 2>/dev/null)"
+    src="${src%%\[*}"
+    if [[ "$src" == /dev/loop* ]]; then
+      back="$(cat "/sys/block/${src#/dev/}/loop/backing_file" 2>/dev/null)"
+      [[ -n "$back" ]] && dirname "$back"
+    fi
+  fi
+  [[ -n "${2:-}" ]] && echo "$2"
+  return 0
+}
+
+plat_free_disk() {
+  local d gb best="" where=""
+  while IFS= read -r d; do
+    gb="$(df -Pk "$d" 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }')"
+    [[ -n "$gb" ]] || continue
+    if [[ -z "$best" ]] || (( gb < best )); then best="$gb"; where="$d"; fi
+  done < <(plat_disk_dirs "$1" "${2:-}")
+  echo "$best $where"
+}
