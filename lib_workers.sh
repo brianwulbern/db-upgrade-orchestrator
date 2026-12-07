@@ -79,6 +79,7 @@ upgrade_app() {
   local logdir="${folder_id}-bundle/app/tools/db-upgrade-client/logs"
   mkdir -p "$logdir"
   local log="$logdir/upgrade.log"
+  echo "  [mock upgrade] $folder_id: a real run deletes the osgi/state cache shipped inside the app bundle before it starts (simulated)"
 
   if [[ -n "${FILE_STORE_ARCHIVES[$folder_id]:-}" ]]; then
     local fs; fs="$(file_store_archive_for "$folder_id")"
