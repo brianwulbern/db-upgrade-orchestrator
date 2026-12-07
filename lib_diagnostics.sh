@@ -19,7 +19,9 @@
 # extract_upgrade_result <upgrade_log_path>
 #
 # Echoes PASS, FAIL, or UNKNOWN based on the "Major upgrade finished with
-# result ..." line in the given upgrade log. Missing/unreadable file -> UNKNOWN.
+# result ..." line in the given upgrade log. A log without that line is FAIL
+# when the client fell back to Gogo or a component blocked upgrade processes.
+# Missing/unreadable file -> UNKNOWN.
 # Always returns 0.
 extract_upgrade_result() {
     local log_path="${1:-}"
@@ -34,7 +36,10 @@ extract_upgrade_result() {
         return 0
     fi
 
-    if grep -qF 'Major upgrade finished with result failure' -- "$log_path" 2>/dev/null; then
+    if grep -qF -e 'Major upgrade finished with result failure' \
+            -e 'Connecting to Gogo shell because the upgrade failed or is incomplete' \
+            -e 'Unsatisfied component prevents upgrade processes to be registered' \
+            -- "$log_path" 2>/dev/null; then
         echo "FAIL"
         return 0
     fi
@@ -72,6 +77,7 @@ classify_failure() {
         "OPERATOR/rerun"
         "DIRTY-CONTAINER"
         "DATA/collation"
+        "STATE/osgi"
     )
     local -a hints=(
         "host OOM-killed a container; retry serially on a freed box"
@@ -85,6 +91,7 @@ classify_failure() {
         "ran upgrade on an already-upgraded DB; re-import fresh first"
         "stale tables from a prior aborted run; re-import into a clean container"
         "unsupported BIN2/CS collation (advisory or blocking)"
+        "cached osgi/state reused; delete the bundle's osgi/state and rerun on a fresh import"
     )
     local -a patterns=(
         'Connection refused'
@@ -98,6 +105,7 @@ classify_failure() {
         'already exists'
         'Stale tables were detected'
         'Mixed character set|_BIN2|_CS_'
+        'Unsatisfied component prevents upgrade processes'
     )
 
     local matched_any=0
